@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block nav_home %}active{% endblock %}
+{% block title %}Bluebook Citation Generator{% endblock %}
+
+{% block content %}
+<!-- Mode Tabs -->
+<div class="mode-tabs" role="tablist">
+  <button class="mode-tab active" role="tab" onclick="setMode('url')" id="tab-url">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    Generate from URL
+  </button>
+  <button class="mode-tab" role="tab" onclick="setMode('manual')" id="tab-manual">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    Manual Builder
+  </button>
+  <button class="mode-tab" role="tab" onclick="setMode('convert')" id="tab-convert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+    Convert Format
+  </button>
+</div>
+
+<!-- ─── PANEL: URL ─── -->
+<div class="panel active" id="panel-url">
+  <div class="section-title">Generate Citation from URL</div>
+  <p class="section-desc">Paste a URL and the server will fetch page metadata to build a Bluebook website citation.</p>
+  <div class="url-row">
+    <input type="url" id="url-input" placeholder="https://www.example.com/article..." />
+    <button class="btn btn-primary" onclick="fetchUrl()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Fetch
+      <div class="spinner" id="url-spinner"></div>
+    </button>
+  </div>
+  <div class="status-msg" id="url-status"></div>
+  <div class="divider"></div>
+  <p class="section-desc" style="margin-bottom:16px;">Review and edit the extracted fields before generating:</p>
+  <div class="form-grid">
+    <div class="field full"><label>Page / Article Title *</label><input type="text" id="url-title" placeholder="Article or page title" /></div>
+    <div class="field"><label>Author (Last, First)</label><input type="text" id="url-author" placeholder="e.g. Smith, John" /></div>
+    <div class="field"><label>Website / Publication Name</label><input type="text" id="url-site" placeholder="e.g. The New York Times" /></div>
+    <div class="field"><label>Publication Date</label><input type="date" id="url-pubdate" /></div>
+    <div class="field"><label>Last Visited Date</label><input type="date" id="url-visited" /></div>
+    <div class="field full"><label>URL</label><input type="url" id="url-final" placeholder="https://..." /></div>
+  </div>
+  <div class="save-toggle"><label class="check-label"><input type="checkbox" id="url-save" checked /> Save to history</label></div>
+  <button class="btn-generate" onclick="generateUrlCitation()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Generate Bluebook Citation
+  </button>
+  <div class="output-section" id="url-output">
+    <div class="output-header"><span class="output-label">Bluebook Citation</span><button class="btn-ghost" onclick="clearOutput('url')">Clear</button></div>
+    <div class="output-box" id="url-citation-text"></div>
+    <div class="copy-actions">
+      <button class="copy-btn" onclick="copyText('url-citation-text',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy Citation</button>
+      <button class="copy-btn" onclick="copyPlain('url-citation-text',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Copy Plain Text</button>
+    </div>
+    <div class="format-note" id="url-format-note"></div>
+  </div>
+</div>
+
+<!-- ─── PANEL: MANUAL ─── -->
+<div class="panel" id="panel-manual">
+  <div class="section-title">Manual Citation Builder</div>
+  <p class="section-desc">Select a source type and fill in the fields to generate a properly formatted Bluebook citation.</p>
+  <div class="type-pills" id="manual-type-pills">
+    <button class="type-pill active" onclick="setManualType('case',this)">Court Case</button>
+    <button class="type-pill" onclick="setManualType('statute',this)">Statute</button>
+    <button class="type-pill" onclick="setManualType('regulation',this)">Regulation</button>
+    <button class="type-pill" onclick="setManualType('constitution',this)">Constitution</button>
+    <button class="type-pill" onclick="setManualType('book',this)">Book / Treatise</button>
+    <button class="type-pill" onclick="setManualType('journal',this)">Journal Article</button>
+    <button class="type-pill" onclick="setManualType('newspaper',this)">Newspaper</button>
+    <button class="type-pill" onclick="setManualType('website',this)">Website</button>
+  </div>
+
+  <!-- CASE -->
+  <div id="form-case" class="manual-form">
+    <div class="form-grid">
+      <div class="field full"><label>Case Name *</label><input type="text" id="case-name" placeholder="e.g. Brown v. Board of Education" /></div>
+      <div class="field"><label>Volume *</label><input type="text" id="case-vol" placeholder="e.g. 347" /></div>
+      <div class="field"><label>Reporter *</label><input type="text" id="case-reporter" placeholder="e.g. U.S." /><span class="helper">U.S. · F.3d · F. Supp. 3d · S. Ct.</span></div>
+      <div class="field"><label>First Page *</label><input type="text" id="case-page" placeholder="e.g. 483" /></div>
+      <div class="field"><label>Pinpoint Page</label><input type="text" id="case-pin" placeholder="e.g. 495" /></div>
+      <div class="field"><label>Court</label><input type="text" id="case-court" placeholder="e.g. 9th Cir." /><span class="helper">Leave blank for Supreme Court</span></div>
+      <div class="field"><label>Year *</label><input type="text" id="case-year" placeholder="e.g. 1954" /></div>
+    </div>
+  </div>
+
+  <!-- STATUTE -->
+  <div id="form-statute" class="manual-form" style="display:none">
+    <div class="form-grid">
+      <div class="field"><label>Title / Volume *</label><input type="text" id="stat-title" placeholder="e.g. 42" /></div>
+      <div class="field"><label>Code *</label><input type="text" id="stat-code" placeholder="e.g. U.S.C." /><span class="helper">U.S.C. · Cal. Penal Code · Tex. Civ. Prac.</span></div>
+      <div class="field"><label>Section *</label><input type="text" id="stat-sec" placeholder="e.g. 1983" /></div>
+      <div class="field"><label>Publisher (state codes)</label><input type="text" id="stat-pub" placeholder="e.g. West" /><span class="helper">Required for state codes</span></div>
+      <div class="field"><label>Year *</label><input type="text" id="stat-year" placeholder="e.g. 2018" /></div>
+    </div>
+  </div>
+
+  <!-- REGULATION -->
+  <div id="form-regulation" class="manual-form" style="display:none">
+    <div class="form-grid">
+      <div class="field"><label>Volume *</label><input type="text" id="reg-vol" placeholder="e.g. 17" /></div>
+      <div class="field"><label>Code</label><input type="text" id="reg-code" value="C.F.R." /></div>
+      <div class="field"><label>Part / Section *</label><input type="text" id="reg-sec" placeholder="e.g. 240.10b-5" /></div>
+      <div class="field"><label>Year *</label><input type="text" id="reg-year" placeholder="e.g. 2023" /></div>
+    </div>
+  </div>
+
+  <!-- CONSTITUTION -->
+  <div id="form-constitution" class="manual-form" style="display:none">
+    <div class="form-grid">
+      <div class="field"><label>Constitution</label>
+        <select id="con-which"><option value="U.S. Const.">U.S. Constitution</option><option value="custom">State / Other</option></select>
+      </div>
+      <div class="field" id="con-custom-wrap" style="display:none"><label>Custom Abbreviation</label><input type="text" id="con-custom" placeholder="e.g. Cal. Const." /></div>
+      <div class="field"><label>Article / Amendment</label><input type="text" id="con-art" placeholder="e.g. art. I" /></div>
+      <div class="field"><label>Section</label><input type="text" id="con-sec" placeholder="e.g. § 8" /></div>
+      <div class="field"><label>Clause</label><input type="text" id="con-cl" placeholder="e.g. cl. 3" /></div>
+    </div>
+  </div>
+
+  <!-- BOOK -->
+  <div id="form-book" class="manual-form" style="display:none">
+    <div class="form-grid">
+      <div class="field"><label>Author(s) *</label><input type="text" id="book-author" placeholder="e.g. Bryan A. Garner" /><span class="helper">Use &amp; between multiple authors</span></div>
+      <div class="field"><label>Editor(s)</label><input type="text" id="book-editor" placeholder="e.g. Jane Doe" /></div>
+      <div class="field full"><label>Title *</label><input type="text" id="book-title" placeholder="e.g. Black's Law Dictionary" /></div>
+      <div class="field"><label>Page / § Cited</label><input type="text" id="book-page" placeholder="e.g. 487" /></div>
+      <div class="field"><label>Edition</label><input type="text" id="book-ed" placeholder="e.g. 3d ed." /><span class="helper">Bluebook uses 2d, 3d — not 2nd, 3rd</span></div>
+      <div class="field"><label>Year *</label><input type="text" id="book-year" placeholder="e.g. 2014" /></div>
+    </div>
+  </div>
+
+  <!-- JOURNAL -->
+  <div id="form-journal" class="manual-form" style="display:none">
+    <div class="form-grid">
+      <div class="field"><label>Author(s) *</label><input type="text" id="jour-author" placeholder="e.g. John C. Smith" /></div>
+      <div class="field full"><label>Article Title *</label><input type="text" id="jour-title" placeholder="e.g. The Future of Tort Law" /></div>
+      <div class="field"><label>Volume *</label><input type="text" id="jour-vol" placeholder="e.g. 45" /></div>
+      <div class="field"><label>Journal Abbreviation *</label><input type="text" id="jour-journal" placeholder="e.g. Harv. L. Rev." /><span class="helper">Use Bluebook Table T13 abbreviations</span></div>
+      <div class="field"><label>First Page *</label><input type="text" id="jour-page" placeholder="e.g. 100" /></div>
+      <div class="field"><label>Pinpoint Page</label><input type="text" id="jour-pin" placeholder="e.g. 115" /></div>
+      <div class="field"><label>Year *</label><input type="text" id="jour-year" placeholder="e.g. 2020" /></div>
+    </div>
+  </div>
+
+  <!-- NEWSPAPER -->
+  <div id="form-newspaper" class="manual-form" style="display:none">
+    <div class="form-grid">
+      <div class="field"><label>Author</label><input type="text" id="news-author" placeholder="e.g. Jane Doe" /></div>
+      <div class="field full"><label>Article Title *</label><input type="text" id="news-title" placeholder="e.g. Court Rules on Climate Case" /></div>
+      <div class="field"><label>Newspaper *</label><input type="text" id="news-paper" placeholder="e.g. N.Y. Times" /></div>
+      <div class="field"><label>Date *</label><input type="date" id="news-date" /></div>
+      <div class="field"><label>Page</label><input type="text" id="news-page" placeholder="e.g. A1" /></div>
+    </div>
+  </div>
+
+  <!-- WEBSITE (manual) -->
+  <div id="form-website" class="manual-form" style="display:none">
+    <div class="form-grid">
+      <div class="field"><label>Author</label><input type="text" id="web-author" placeholder="e.g. Jane Doe" /></div>
+      <div class="field full"><label>Page Title *</label><input type="text" id="web-title" placeholder="e.g. How Courts Interpret Statutes" /></div>
+      <div class="field"><label>Website / Publisher</label><input type="text" id="web-site" placeholder="e.g. SCOTUSblog" /></div>
+      <div class="field"><label>Publication Date</label><input type="date" id="web-pubdate" /></div>
+      <div class="field"><label>Last Visited</label><input type="date" id="web-visited" /></div>
+      <div class="field full"><label>URL *</label><input type="url" id="web-url" placeholder="https://..." /></div>
+    </div>
+  </div>
+
+  <div class="save-toggle"><label class="check-label"><input type="checkbox" id="manual-save" checked /> Save to history</label></div>
+  <button class="btn-generate" onclick="generateManual()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Generate Bluebook Citation
+  </button>
+  <div class="status-msg" id="manual-status"></div>
+  <div class="output-section" id="manual-output">
+    <div class="output-header"><span class="output-label">Bluebook Citation</span><button class="btn-ghost" onclick="clearOutput('manual')">Clear</button></div>
+    <div class="output-box" id="manual-citation-text"></div>
+    <div class="copy-actions">
+      <button class="copy-btn" onclick="copyText('manual-citation-text',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy Citation</button>
+      <button class="copy-btn" onclick="copyPlain('manual-citation-text',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Copy Plain Text</button>
+    </div>
+    <div class="format-note" id="manual-format-note"></div>
+  </div>
+</div>
+
+<!-- ─── PANEL: CONVERT ─── -->
+<div class="panel" id="panel-convert">
+  <div class="section-title">Convert to Bluebook</div>
+  <p class="section-desc">Paste an existing citation in MLA, APA, or Chicago format and we'll convert it to Bluebook.</p>
+  <label style="margin-bottom:8px;display:block;">Convert from:</label>
+  <div class="convert-from">
+    <button class="format-btn active" onclick="setConvertFrom('mla',this)">MLA 9th</button>
+    <button class="format-btn" onclick="setConvertFrom('apa',this)">APA 7th</button>
+    <button class="format-btn" onclick="setConvertFrom('chicago',this)">Chicago 17th</button>
+  </div>
+  <div class="field" style="margin-bottom:18px;"><label>Paste your citation</label><textarea id="convert-input" placeholder="Paste an MLA, APA, or Chicago citation here..."></textarea></div>
+  <div class="field" style="margin-bottom:6px;"><label>Source Type (helps accuracy)</label>
+    <select id="convert-type"><option value="auto">Auto-detect</option><option value="book">Book</option><option value="journal">Journal Article</option><option value="website">Website</option><option value="newspaper">Newspaper</option></select>
+  </div>
+  <button class="btn-generate" onclick="convertCitation()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+    Convert to Bluebook
+  </button>
+  <div class="status-msg" id="convert-status"></div>
+  <div class="output-section" id="convert-output">
+    <div class="output-header"><span class="output-label">Bluebook Citation</span><button class="btn-ghost" onclick="clearOutput('convert')">Clear</button></div>
+    <div class="output-box" id="convert-citation-text"></div>
+    <div class="copy-actions">
+      <button class="copy-btn" onclick="copyText('convert-citation-text',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy Citation</button>
+      <button class="copy-btn" onclick="copyPlain('convert-citation-text',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Copy Plain Text</button>
+    </div>
+    <div class="format-note" id="convert-format-note"></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-title" style="font-size:15px;margin-bottom:12px;">Supported Format Examples</p>
+  <div class="ref-grid">
+    <div class="ref-card"><div class="ref-card-title">MLA — Book</div><div class="ref-card-fmt">Last, First. <em>Title.</em> Publisher, Year.</div><div class="ref-card-ex">Garner, Bryan A. <em>Black's Law Dictionary.</em> West, 2014.</div></div>
+    <div class="ref-card"><div class="ref-card-title">APA — Book</div><div class="ref-card-fmt">Last, F. (Year). <em>Title.</em> Publisher.</div><div class="ref-card-ex">Garner, B. A. (2014). <em>Black's Law Dictionary.</em> West.</div></div>
+    <div class="ref-card"><div class="ref-card-title">MLA — Article</div><div class="ref-card-fmt">Last, First. "Title." <em>Journal</em>, vol. V, Year, pp. P–P.</div><div class="ref-card-ex">Smith, John. "Tort Reform." <em>Harv. L. Rev.</em>, vol. 45, 2020, pp. 100–120.</div></div>
+    <div class="ref-card"><div class="ref-card-title">APA — Article</div><div class="ref-card-fmt">Last, F. (Year). Title. <em>Journal, Vol</em>(Issue), pages.</div><div class="ref-card-ex">Smith, J. (2020). Tort reform. <em>Harv. L. Rev., 45</em>(1), 100–120.</div></div>
+    <div class="ref-card"><div class="ref-card-title">Chicago — Book</div><div class="ref-card-fmt">Last, First. <em>Title.</em> Publisher, Year.</div><div class="ref-card-ex">Garner, Bryan A. <em>Black's Law Dictionary.</em> West, 2014.</div></div>
+    <div class="ref-card"><div class="ref-card-title">Chicago — Article</div><div class="ref-card-fmt">Last, First. "Title." <em>Journal</em> Vol (Year): Pages.</div><div class="ref-card-ex">Smith, John. "Tort Reform." <em>Harv. L. Rev.</em> 45 (2020): 100.</div></div>
+  </div>
+</div>
+
+<!-- ─── QUICK REFERENCE ─── -->
+<div class="quick-ref">
+  <div class="quick-ref-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+    Bluebook v21 Quick Reference
+  </div>
+  <div class="ref-grid">
+    <div class="ref-card"><div class="ref-card-title">Court Case — Rule 10</div><div class="ref-card-fmt"><em>Party v. Party</em>, Vol. Rep. Page (Court Year).</div><div class="ref-card-ex"><em>Brown v. Bd. of Educ.</em>, 347 U.S. 483 (1954).</div></div>
+    <div class="ref-card"><div class="ref-card-title">Federal Statute — Rule 12</div><div class="ref-card-fmt">Title U.S.C. § Sec. (Year).</div><div class="ref-card-ex">42 U.S.C. § 1983 (2018).</div></div>
+    <div class="ref-card"><div class="ref-card-title">Regulation — Rule 14</div><div class="ref-card-fmt">Vol. C.F.R. § Sec. (Year).</div><div class="ref-card-ex">17 C.F.R. § 240.10b-5 (2023).</div></div>
+    <div class="ref-card"><div class="ref-card-title">Constitution — Rule 11</div><div class="ref-card-fmt">U.S. Const. art. §, cl.</div><div class="ref-card-ex">U.S. Const. amend. XIV, § 1.</div></div>
+    <div class="ref-card"><div class="ref-card-title">Book / Treatise — Rule 15</div><div class="ref-card-fmt">First Last, <em>Title</em> Page (Xth ed. Year).</div><div class="ref-card-ex">Bryan A. Garner, <em>Black's Law Dictionary</em> 487 (10th ed. 2014).</div></div>
+    <div class="ref-card"><div class="ref-card-title">Journal Article — Rule 16</div><div class="ref-card-fmt">First Last, <em>Title</em>, Vol. J. Page (Year).</div><div class="ref-card-ex">John C. Smith, <em>The Future of Tort Law</em>, 45 Harv. L. Rev. 100 (2020).</div></div>
+    <div class="ref-card"><div class="ref-card-title">Newspaper — Rule 16.6</div><div class="ref-card-fmt">First Last, <em>Title</em>, Paper, Date, at Page.</div><div class="ref-card-ex">Jane Doe, <em>Court Rules on Climate</em>, N.Y. Times, Mar. 1, 2024, at A1.</div></div>
+    <div class="ref-card"><div class="ref-card-title">Website — Rule 18</div><div class="ref-card-fmt">Author, <em>Title</em>, Site (Date), URL.</div><div class="ref-card-ex">David Lat, <em>Movie Night with Justice Breyer</em>, Above the Law (Oct. 27, 2014), http://abovethelaw.com/...</div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}

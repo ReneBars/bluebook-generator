@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block nav_history %}active{% endblock %}
+{% block title %}Citation History — Bluebook Generator{% endblock %}
+
+{% block content %}
+<div class="section-title" style="margin-bottom:6px;">Citation History</div>
+<p class="section-desc" style="margin-bottom:20px;">All citations you have generated and saved.</p>
+
+<div class="history-actions">
+  <button class="btn btn-secondary" onclick="clearAll()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+    Clear All
+  </button>
+</div>
+
+<div id="history-list" class="history-list">
+  <p class="empty-state">Loading...</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadHistory() {
+  const list = document.getElementById('history-list');
+  try {
+    const res = await fetch('/api/citations');
+    const data = await res.json();
+    if (!data.length) {
+      list.innerHTML = '<p class="empty-state">No saved citations yet. Generate one from the <a href="/">Generator</a>.</p>';
+      return;
+    }
+    list.innerHTML = data.map(c => `
+      <div class="history-card" id="card-${c.id}">
+        <div class="history-card-head">
+          <span class="history-type">${c.source_type}</span>
+          <span class="history-date">${c.created_at}</span>
+        </div>
+        <div class="output-box">${c.citation}</div>
+        <div class="history-card-foot">
+          <button class="copy-btn" onclick="copyCitation(this, ${JSON.stringify(c.plain_text).replace(/"/g, '&quot;')})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+          <button class="copy-btn" style="border-color:rgba(239,68,68,0.3);color:#fca5a5;" onclick="deleteCitation(${c.id})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Delete
+          </button>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    list.innerHTML = '<p class="empty-state">Error loading history.</p>';
+  }
+}
+
+async function deleteCitation(id) {
+  await fetch(`/api/citations/${id}`, { method: 'DELETE' });
+  const card = document.getElementById(`card-${id}`);
+  if (card) card.remove();
+  if (!document.querySelector('.history-card')) {
+    document.getElementById('history-list').innerHTML = '<p class="empty-state">No saved citations yet. Generate one from the <a href="/">Generator</a>.</p>';
+  }
+}
+
+async function clearAll() {
+  if (!confirm('Delete all saved citations?')) return;
+  await fetch('/api/citations/clear', { method: 'POST' });
+  document.getElementById('history-list').innerHTML = '<p class="empty-state">No saved citations yet. Generate one from the <a href="/">Generator</a>.</p>';
+}
+
+function copyCitation(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.innerHTML;
+    btn.classList.add('copied');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = orig; }, 2000);
+  });
+}
+
+loadHistory();
+</script>
+{% endblock %}

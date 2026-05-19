@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bluebook Citation Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue:       #2563EB;
+      --blue-light: #3B82F6;
+      --blue-glow:  rgba(37,99,235,0.35);
+      --bg:         #0a0d14;
+      --bg2:        #0f1420;
+      --bg3:        #141926;
+      --glass:      rgba(255,255,255,0.04);
+      --glass-b:    rgba(255,255,255,0.08);
+      --glass-h:    rgba(255,255,255,0.10);
+      --border:     rgba(255,255,255,0.08);
+      --border-b:   rgba(37,99,235,0.45);
+      --text:       #e8eaf0;
+      --text2:      #9199b0;
+      --text3:      #5c6380;
+      --gold:       #d4a853;
+      --gold-light: #f0c87a;
+      --success:    #22c55e;
+      --error:      #ef4444;
+      --radius:     14px;
+      --radius-sm:  8px;
+      --shadow:     0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Lato', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Background mesh */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 10%, rgba(37,99,235,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 80% 80%, rgba(212,168,83,0.06) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Header ─── */
+    header {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 52px 24px 36px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(37,99,235,0.06) 0%, transparent 100%);
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(212,168,83,0.12);
+      border: 1px solid rgba(212,168,83,0.3);
+      color: var(--gold-light);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+    }
+
+    .header-badge svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+    h1 {
+      font-family: 'EB Garamond', serif;
+      font-size: clamp(28px, 5vw, 46px);
+      font-weight: 600;
+      color: #fff;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+    }
+
+    h1 span { color: var(--blue-light); }
+
+    .header-sub {
+      margin-top: 10px;
+      color: var(--text2);
+      font-size: 14px;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* ─── Main layout ─── */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 36px 20px 80px;
+    }
+
+    /* ─── Mode Tabs ─── */
+    .mode-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+
+    .mode-tab {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text2);
+      font-family: 'Lato', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .mode-tab svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .mode-tab:hover { color: var(--text); background: var(--glass); }
+
+    .mode-tab.active {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(37,99,235,0.4);
+    }
+
+    /* ─── Panel ─── */
+    .panel {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      backdrop-filter: blur(12px);
+      display: none;
+    }
+
+    .panel.active { display: block; }
+
+    /* ─── Section title ─── */
+    .section-title {
+      font-family: 'EB Garamond', serif;
+      font-size: 19px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .section-desc {
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 22px;
+    }
+
+    /* ─── Type Pills ─── */
+    .type-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 24px;
+    }
+
+    .type-pill {
+      padding: 6px 14px;
+      border-radius: 100px;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: var(--text2);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .type-pill:hover {
+      border-color: var(--blue-light);
+      color: var(--blue-light);
+    }
+
+    .type-pill.active {
+      background: rgba(37,99,235,0.15);
+      border-color: var(--blue);
+      color: var(--blue-light);
+    }
+
+    /* ─── Form elements ─── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-grid .full { grid-column: 1 / -1; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text2);
+    }
+
+    input, select, textarea {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Lato', sans-serif;
+      font-size: 14px;
+      padding: 10px 13px;
+      width: 100%;
+      transition: border-color 0.18s, box-shadow 0.18s;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-glow);
+    }
+
+    select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239199b0' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+    }
+
+    select option { background: var(--bg2); }
+
+    textarea { resize: vertical; min-height: 90px; }
+
+    input::placeholder, textarea::placeholder { color: var(--text3); }
+
+    .helper { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+    /* ─── URL input row ─── */
+    .url-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .url-row input { flex: 1; }
+
+    /* ─── Buttons ─── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-family: 'Lato', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-light);
+      box-shadow: 0 4px 16px rgba(37,99,235,0.4);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      color: var(--text2);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--blue-light);
+      color: var(--blue-light);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text3);
+      padding: 7px 14px;
+      font-size: 12px;
+    }
+
+    .btn-ghost:hover { border-color: var(--text2); color: var(--text2); }
+
+    .btn-generate {
+      margin-top: 22px;
+      width: 100%;
+      padding: 13px;
+      font-size: 14px;
+      background: linear-gradient(135deg, var(--blue) 0%, #1d4ed8 100%);
+      color: #fff;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Lato', sans-serif;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+    }
+
+    .btn-generate:hover {
+      box-shadow: 0 6px 24px rgba(37,99,235,0.45);
+      transform: translateY(-1px);
+    }
+
+    /* ─── Loading spinner ─── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    /* ─── Citation output ─── */
+    .output-section {
+      margin-top: 28px;
+      display: none;
+    }
+
+    .output-section.visible { display: block; }
+
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .output-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .output-label::before {
+      content: '';
+      display: block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+
+    .output-box {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(212,168,83,0.2);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+      font-family: 'EB Garamond', serif;
+      font-size: 17px;
+      line-height: 1.7;
+      color: #fff;
+      position: relative;
+      min-height: 60px;
+    }
+
+    .output-box em { font-style: italic; }
+    .output-box strong { font-weight: 600; }
+
+    .copy-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: var(--text2);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+      font-family: 'Lato', sans-serif;
+    }
+
+    .copy-btn svg { width: 13px; height: 13px; }
+    .copy-btn:hover { border-color: var(--success); color: var(--success); }
+    .copy-btn.copied { border-color: var(--success); color: var(--success); background: rgba(34,197,94,0.08); }
+
+    /* ─── Format note ─── */
+    .format-note {
+      margin-top: 14px;
+      padding: 12px 15px;
+      background: rgba(37,99,235,0.06);
+      border: 1px solid rgba(37,99,235,0.15);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text2);
+      line-height: 1.5;
+    }
+
+    .format-note strong { color: var(--blue-light); }
+
+    /* ─── Error / status ─── */
+    .status-msg {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .status-msg.error {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      color: #fca5a5;
+      display: block;
+    }
+
+    .status-msg.success {
+      background: rgba(34,197,94,0.08);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+      display: block;
+    }
+
+    /* ─── Convert section ─── */
+    .convert-from {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .format-btn {
+      flex: 1;
+      padding: 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: var(--text2);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: center;
+      font-family: 'Lato', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    .format-btn:hover { border-color: var(--blue-light); color: var(--blue-light); }
+
+    .format-btn.active {
+      background: rgba(37,99,235,0.15);
+      border-color: var(--blue);
+      color: var(--blue-light);
+    }
+
+    /* ─── Reference sidebar ─── */
+    .quick-ref {
+      margin-top: 32px;
+      border-top: 1px solid var(--border);
+      padding-top: 28px;
+    }
+
+    .quick-ref-title {
+      font-family: 'EB Garamond', serif;
+      font-size: 17px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .quick-ref-title svg { width: 16px; height: 16px; color: var(--gold); }
+
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .ref-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      transition: border-color 0.18s;
+    }
+
+    .ref-card:hover { border-color: rgba(212,168,83,0.3); }
+
+    .ref-card-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .ref-card-fmt {
+      font-family: 'EB Garamond', serif;
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.5;
+      margin-bottom: 6px;
+    }
+
+    .ref-card-ex {
+      font-family: 'EB Garamond', serif;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.5;
+      border-left: 2px solid var(--border-b);
+      padding-left: 9px;
+      margin-top: 6px;
+    }
+
+    /* ─── Divider ─── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 22px 0;
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: 1; }
+      .mode-tabs { flex-direction: column; }
+      .mode-tab { justify-content: flex-start; }
+      .convert-from { flex-wrap: wrap; }
+      header { padding: 32px 16px 24px; }
+      .panel { padding: 20px 16px; }
+    }
+
+    /* ─── Scrollbar ─── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <div class="header-badge">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Bluebook v21 · The Uniform System of Citation
+  </div>
+  <h1>Bluebook <span>Citation Generator</span></h1>
+  <p class="header-sub">Generate, convert, and build Bluebook v21 citations from URLs, text, and multiple academic formats</p>
+</header>
+
+<!-- ═══ MAIN ═══ -->
+<main>
+
+  <!-- Mode Tabs -->
+  <div class="mode-tabs" role="tablist">
+    <button class="mode-tab active" role="tab" onclick="setMode('url')" id="tab-url">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      Generate from URL
+    </button>
+    <button class="mode-tab" role="tab" onclick="setMode('manual')" id="tab-manual">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Manual Builder
+    </button>
+    <button class="mode-tab" role="tab" onclick="setMode('convert')" id="tab-convert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      Convert Format
+    </button>
+  </div>
+
+  <!-- ─── PANEL: URL ─── -->
+  <div class="panel active" id="panel-url">
+    <div class="section-title">Generate Citation from URL</div>
+    <p class="section-desc">Paste a URL and we'll extract page metadata to build a Bluebook website citation automatically.</p>
+
+    <div class="url-row">
+      <input type="url" id="url-input" placeholder="https://www.example.com/article..." />
+      <button class="btn btn-primary" onclick="fetchUrl()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Fetch
+        <div class="spinner" id="url-spinner"></div>
+      </button>
+    </div>
+
+    <div class="status-msg" id="url-status"></div>
+
+    <div class="divider"></div>
+    <p class="section-desc" style="margin-bottom: 16px;">Review and edit the extracted fields before generating:</p>
+
+    <div class="form-grid">
+      <div class="field full">
+        <label>Page / Article Title *</label>
+        <input type="text" id="url-title" placeholder="Article or page title" />
+      </div>
+      <div class="field">
+        <label>Author (Last, First)</label>
+        <input type="text" id="url-author" placeholder="e.g. Smith, John" />
+      </div>
+      <div class="field">
+        <label>Website / Publication Name</label>
+        <input type="text" id="url-site" placeholder="e.g. The New York Times" />
+      </div>
+      <div class="field">
+        <label>Publication Date</label>
+        <input type="date" id="url-pubdate" />
+      </div>
+      <div class="field">
+        <label>Last Visited Date</label>
+        <input type="date" id="url-visited" />
+      </div>
+      <div class="field full">
+        <label>URL</label>
+        <input type="url" id="url-final" placeholder="https://..." />
+      </div>
+    </div>
+
+    <button class="btn-generate" onclick="generateUrlCitation()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Generate Bluebook Citation
+    </button>
+
+    <div class="output-section" id="url-output">
+      <div class="output-header">
+        <span class="output-label">Bluebook Citation</span>
+        <button class="btn-ghost" onclick="clearOutput('url')">Clear</button>
+      </div>
+      <div class="output-box" id="url-citation-text"></div>
+      <div class="copy-actions">
+        <button class="copy-btn" onclick="copyText('url-citation-text', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy Citation
+        </button>
+        <button class="copy-btn" onclick="copyPlain('url-citation-text', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Copy Plain Text
+        </button>
+      </div>
+      <div class="format-note" id="url-format-note"></div>
+    </div>
+  </div>
+
+  <!-- ─── PANEL: MANUAL ─── -->
+  <div class="panel" id="panel-manual">
+    <div class="section-title">Manual Citation Builder</div>
+    <p class="section-desc">Select a source type and fill in the fields to generate a properly formatted Bluebook citation.</p>
+
+    <div class="type-pills" id="manual-type-pills">
+      <button class="type-pill active" data-type="case" onclick="setManualType('case', this)">Court Case</button>
+      <button class="type-pill" data-type="statute" onclick="setManualType('statute', this)">Statute</button>
+      <button class="type-pill" data-type="regulation" onclick="setManualType('regulation', this)">Regulation</button>
+      <button class="type-pill" data-type="constitution" onclick="setManualType('constitution', this)">Constitution</button>
+      <button class="type-pill" data-type="book" onclick="setManualType('book', this)">Book / Treatise</button>
+      <button class="type-pill" data-type="journal" onclick="setManualType('journal', this)">Journal Article</button>
+      <button class="type-pill" data-type="newspaper" onclick="setManualType('newspaper', this)">Newspaper</button>
+      <button class="type-pill" data-type="website" onclick="setManualType('website', this)">Website</button>
+    </div>
+
+    <!-- CASE -->
+    <div id="form-case" class="manual-form">
+      <div class="form-grid">
+        <div class="field full">
+          <label>Case Name *</label>
+          <input type="text" id="case-name" placeholder="e.g. Brown v. Board of Education" />
+        </div>
+        <div class="field">
+          <label>Volume *</label>
+          <input type="text" id="case-vol" placeholder="e.g. 347" />
+        </div>
+        <div class="field">
+          <label>Reporter *</label>
+          <input type="text" id="case-reporter" placeholder="e.g. U.S." />
+          <span class="helper">U.S. · F.3d · F. Supp. 3d · S. Ct.</span>
+        </div>
+        <div class="field">
+          <label>First Page *</label>
+          <input type="text" id="case-page" placeholder="e.g. 483" />
+        </div>
+        <div class="field">
+          <label>Pinpoint Page</label>
+          <input type="text" id="case-pin" placeholder="e.g. 495" />
+        </div>
+        <div class="field">
+          <label>Court</label>
+          <input type="text" id="case-court" placeholder="e.g. 9th Cir." />
+          <span class="helper">Leave blank for Supreme Court</span>
+        </div>
+        <div class="field">
+          <label>Year *</label>
+          <input type="text" id="case-year" placeholder="e.g. 1954" />
+        </div>
+      </div>
+    </div>
+
+    <!-- STATUTE -->
+    <div id="form-statute" class="manual-form" style="display:none">
+      <div class="form-grid">
+        <div class="field">
+          <label>Title / Volume *</label>
+          <input type="text" id="stat-title" placeholder="e.g. 42" />
+        </div>
+        <div class="field">
+          <label>Code *</label>
+          <input type="text" id="stat-code" placeholder="e.g. U.S.C." />
+          <span class="helper">U.S.C. · Cal. Penal Code · Tex. Civ. Prac.</span>
+        </div>
+        <div class="field">
+          <label>Section *</label>
+          <input type="text" id="stat-sec" placeholder="e.g. 1983" />
+        </div>
+        <div class="field">
+          <label>Publisher (state codes)</label>
+          <input type="text" id="stat-pub" placeholder="e.g. West" />
+          <span class="helper">Required for state codes</span>
+        </div>
+        <div class="field">
+          <label>Year *</label>
+          <input type="text" id="stat-year" placeholder="e.g. 2018" />
+        </div>
+      </div>
+    </div>
+
+    <!-- REGULATION -->
+    <div id="form-regulation" class="manual-form" style="display:none">
+      <div class="form-grid">
+        <div class="field">
+          <label>Volume *</label>
+          <input type="text" id="reg-vol" placeholder="e.g. 17" />
+        </div>
+        <div class="field">
+          <label>Code of Federal Regulations</label>
+          <input type="text" id="reg-code" value="C.F.R." />
+        </div>
+        <div class="field">
+          <label>Part / Section *</label>
+          <input type="text" id="reg-sec" placeholder="e.g. 240.10b-5" />
+        </div>
+        <div class="field">
+          <label>Year *</label>
+          <input type="text" id="reg-year" placeholder="e.g. 2023" />
+        </div>
+      </div>
+    </div>
+
+    <!-- CONSTITUTION -->
+    <div id="form-constitution" class="manual-form" style="display:none">
+      <div class="form-grid">
+        <div class="field">
+          <label>Constitution</label>
+          <select id="con-which">
+            <option value="U.S. Const.">U.S. Constitution</option>
+            <option value="custom">State / Other</option>
+          </select>
+        </div>
+        <div class="field" id="con-custom-wrap" style="display:none">
+          <label>Custom Abbreviation</label>
+          <input type="text" id="con-custom" placeholder="e.g. Cal. Const." />
+        </div>
+        <div class="field">
+          <label>Article / Amendment</label>
+          <input type="text" id="con-art" placeholder="e.g. art. I" />
+        </div>
+        <div class="field">
+          <label>Section</label>
+          <input type="text" id="con-sec" placeholder="e.g. § 8" />
+        </div>
+        <div class="field">
+          <label>Clause</label>
+          <input type="text" id="con-cl" placeholder="e.g. cl. 3" />
+        </div>
+      </div>
+    </div>
+
+    <!-- BOOK -->
+    <div id="form-book" class="manual-form" style="display:none">
+      <div class="form-grid">
+        <div class="field">
+          <label>Author(s) *</label>
+          <input type="text" id="book-author" placeholder="e.g. Bryan A. Garner" />
+          <span class="helper">Use & between multiple authors</span>
+        </div>
+        <div class="field">
+          <label>Editor(s)</label>
+          <input type="text" id="book-editor" placeholder="e.g. Jane Doe" />
+        </div>
+        <div class="field full">
+          <label>Title *</label>
+          <input type="text" id="book-title" placeholder="e.g. Black's Law Dictionary" />
+        </div>
+        <div class="field">
+          <label>Page / § Cited</label>
+          <input type="text" id="book-page" placeholder="e.g. 487" />
+        </div>
+        <div class="field">
+          <label>Edition</label>
+          <input type="text" id="book-ed" placeholder="e.g. 3d ed." />
+          <span class="helper">Bluebook uses 2d, 3d — not 2nd, 3rd</span>
+        </div>
+        <div class="field">
+          <label>Year *</label>
+          <input type="text" id="book-year" placeholder="e.g. 2014" />
+        </div>
+      </div>
+    </div>
+
+    <!-- JOURNAL -->
+    <div id="form-journal" class="manual-form" style="display:none">
+      <div class="form-grid">
+        <div class="field">
+          <label>Author(s) *</label>
+          <input type="text" id="jour-author" placeholder="e.g. John C. Smith" />
+        </div>
+        <div class="field full">
+          <label>Article Title *</label>
+          <input type="text" id="jour-title" placeholder="e.g. The Future of Tort Law" />
+        </div>
+        <div class="field">
+          <label>Volume *</label>
+          <input type="text" id="jour-vol" placeholder="e.g. 45" />
+        </div>
+        <div class="field">
+          <label>Journal Abbreviation *</label>
+          <input type="text" id="jour-journal" placeholder="e.g. Harv. L. Rev." />
+          <span class="helper">Use Bluebook Table T13 abbreviations</span>
+        </div>
+        <div class="field">
+          <label>First Page *</label>
+          <input type="text" id="jour-page" placeholder="e.g. 100" />
+        </div>
+        <div class="field">
+          <label>Pinpoint Page</label>
+          <input type="text" id="jour-pin" placeholder="e.g. 115" />
+        </div>
+        <div class="field">
+          <label>Year *</label>
+          <input type="text" id="jour-year" placeholder="e.g. 2020" />
+        </div>
+      </div>
+    </div>
+
+    <!-- NEWSPAPER -->
+    <div id="form-newspaper" class="manual-form" style="display:none">
+      <div class="form-grid">
+        <div class="field">
+          <label>Author</label>
+          <input type="text" id="news-author" placeholder="e.g. Jane Doe" />
+        </div>
+        <div class="field full">
+          <label>Article Title *</label>
+          <input type="text" id="news-title" placeholder="e.g. Court Rules on Climate Case" />
+        </div>
+        <div class="field">
+          <label>Newspaper *</label>
+          <input type="text" id="news-paper" placeholder="e.g. N.Y. Times" />
+        </div>
+        <div class="field">
+          <label>Date *</label>
+          <input type="date" id="news-date" />
+        </div>
+        <div class="field">
+          <label>Page</label>
+          <input type="text" id="news-page" placeholder="e.g. A1" />
+        </div>
+      </div>
+    </div>
+
+    <!-- WEBSITE (manual) -->
+    <div id="form-website" class="manual-form" style="display:none">
+      <div class="form-grid">
+        <div class="field">
+          <label>Author</label>
+          <input type="text" id="web-author" placeholder="e.g. Jane Doe" />
+        </div>
+        <div class="field full">
+          <label>Page Title *</label>
+          <input type="text" id="web-title" placeholder="e.g. How Courts Interpret Statutes" />
+        </div>
+        <div class="field">
+          <label>Website / Publisher</label>
+          <input type="text" id="web-site" placeholder="e.g. SCOTUSblog" />
+        </div>
+        <div class="field">
+          <label>Publication Date</label>
+          <input type="date" id="web-pubdate" />
+        </div>
+        <div class="field">
+          <label>Last Visited</label>
+          <input type="date" id="web-visited" />
+        </div>
+        <div class="field full">
+          <label>URL *</label>
+          <input type="url" id="web-url" placeholder="https://..." />
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-generate" onclick="generateManual()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Generate Bluebook Citation
+    </button>
+
+    <div class="status-msg" id="manual-status"></div>
+
+    <div class="output-section" id="manual-output">
+      <div class="output-header">
+        <span class="output-label">Bluebook Citation</span>
+        <button class="btn-ghost" onclick="clearOutput('manual')">Clear</button>
+      </div>
+      <div class="output-box" id="manual-citation-text"></div>
+      <div class="copy-actions">
+        <button class="copy-btn" onclick="copyText('manual-citation-text', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy Citation
+        </button>
+        <button class="copy-btn" onclick="copyPlain('manual-citation-text', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Copy Plain Text
+        </button>
+      </div>
+      <div class="format-note" id="manual-format-note"></div>
+    </div>
+  </div>
+
+  <!-- ─── PANEL: CONVERT ─── -->
+  <div class="panel" id="panel-convert">
+    <div class="section-title">Convert to Bluebook</div>
+    <p class="section-desc">Paste an existing citation in MLA, APA, or Chicago format and we'll convert it to Bluebook.</p>
+
+    <label style="margin-bottom: 8px; display: block;">Convert from:</label>
+    <div class="convert-from">
+      <button class="format-btn active" onclick="setConvertFrom('mla', this)">MLA 9th</button>
+      <button class="format-btn" onclick="setConvertFrom('apa', this)">APA 7th</button>
+      <button class="format-btn" onclick="setConvertFrom('chicago', this)">Chicago 17th</button>
+    </div>
+
+    <div class="field" style="margin-bottom: 18px;">
+      <label>Paste your citation</label>
+      <textarea id="convert-input" placeholder="Paste an MLA, APA, or Chicago citation here..."></textarea>
+    </div>
+
+    <div class="field" style="margin-bottom: 6px;">
+      <label>Source Type (helps accuracy)</label>
+      <select id="convert-type">
+        <option value="auto">Auto-detect</option>
+        <option value="book">Book</option>
+        <option value="journal">Journal Article</option>
+        <option value="website">Website</option>
+        <option value="newspaper">Newspaper</option>
+      </select>
+    </div>
+
+    <button class="btn-generate" onclick="convertCitation()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      Convert to Bluebook
+    </button>
+
+    <div class="status-msg" id="convert-status"></div>
+
+    <div class="output-section" id="convert-output">
+      <div class="output-header">
+        <span class="output-label">Bluebook Citation</span>
+        <button class="btn-ghost" onclick="clearOutput('convert')">Clear</button>
+      </div>
+      <div class="output-box" id="convert-citation-text"></div>
+      <div class="copy-actions">
+        <button class="copy-btn" onclick="copyText('convert-citation-text', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy Citation
+        </button>
+        <button class="copy-btn" onclick="copyPlain('convert-citation-text', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Copy Plain Text
+        </button>
+      </div>
+      <div class="format-note" id="convert-format-note"></div>
+    </div>
+
+    <!-- Format guide -->
+    <div class="divider"></div>
+    <p class="section-title" style="font-size:15px; margin-bottom:12px;">Supported Format Examples</p>
+
+    <div class="ref-grid">
+      <div class="ref-card">
+        <div class="ref-card-title">MLA — Book</div>
+        <div class="ref-card-fmt">Last, First. <em>Title.</em> Publisher, Year.</div>
+        <div class="ref-card-ex">Garner, Bryan A. <em>Black's Law Dictionary.</em> West, 2014.</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">MLA — Article</div>
+        <div class="ref-card-fmt">Last, First. "Title." <em>Journal</em>, vol. V, Year, pp. P–P.</div>
+        <div class="ref-card-ex">Smith, John. "Tort Reform." <em>Harv. L. Rev.</em>, vol. 45, 2020, pp. 100–120.</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">APA — Book</div>
+        <div class="ref-card-fmt">Last, F. (Year). <em>Title.</em> Publisher.</div>
+        <div class="ref-card-ex">Garner, B. A. (2014). <em>Black's Law Dictionary.</em> West.</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">APA — Article</div>
+        <div class="ref-card-fmt">Last, F. (Year). Title. <em>Journal, Vol</em>(Issue), pages.</div>
+        <div class="ref-card-ex">Smith, J. (2020). Tort reform. <em>Harv. L. Rev., 45</em>(1), 100–120.</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">Chicago — Book</div>
+        <div class="ref-card-fmt">Last, First. <em>Title.</em> Publisher, Year.</div>
+        <div class="ref-card-ex">Garner, Bryan A. <em>Black's Law Dictionary.</em> West, 2014.</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">Chicago — Article</div>
+        <div class="ref-card-fmt">Last, First. "Title." <em>Journal</em> Vol (Year): Pages.</div>
+        <div class="ref-card-ex">Smith, John. "Tort Reform." <em>Harv. L. Rev.</em> 45 (2020): 100.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── QUICK REFERENCE ─── -->
+  <div class="quick-ref">
+    <div class="quick-ref-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      Bluebook v21 Quick Reference
+    </div>
+    <div class="ref-grid">
+      <div class="ref-card">
+        <div class="ref-card-title">Court Case — Rule 10</div>
+        <div class="ref-card-fmt"><em>Party v. Party</em>, Vol. Rep. Page (Court Year).</div>
+        <div class="ref-card-ex"><em>Brown v. Bd. of Educ.</em>, 347 U.S. 483 (1954).</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">Federal Statute — Rule 12</div>
+        <div class="ref-card-fmt">Title U.S.C. § Sec. (Year).</div>
+        <div class="ref-card-ex">42 U.S.C. § 1983 (2018).</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">State Statute — Rule 12</div>
+        <div class="ref-card-fmt">Code Abbr. § Sec. (Publisher Year).</div>
+        <div class="ref-card-ex">Cal. Penal Code § 187 (West 2021).</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">Regulation — Rule 14</div>
+        <div class="ref-card-fmt">Vol. C.F.R. § Sec. (Year).</div>
+        <div class="ref-card-ex">17 C.F.R. § 240.10b-5 (2023).</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">Constitution — Rule 11</div>
+        <div class="ref-card-fmt">U.S. Const. art. §, cl.</div>
+        <div class="ref-card-ex">U.S. Const. amend. XIV, § 1.</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">Book / Treatise — Rule 15</div>
+        <div class="ref-card-fmt">First Last, <em>Title</em> Page (Xth ed. Year).<br>No publisher — Bluebook omits it.</div>
+        <div class="ref-card-ex">Bryan A. Garner, <em>Black's Law Dictionary</em> 487 (10th ed. 2014).<br><em>A Bentham Reader</em> 101 (Mary Peter Mack ed., 1969).</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">Journal Article — Rule 16</div>
+        <div class="ref-card-fmt">First Last, <em>Title</em>, Vol. J. Page (Year).</div>
+        <div class="ref-card-ex">John C. Smith, <em>The Future of Tort Law</em>, 45 Harv. L. Rev. 100 (2020).</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">Newspaper — Rule 16.6</div>
+        <div class="ref-card-fmt">First Last, <em>Title</em>, Paper, Date, at Page.</div>
+        <div class="ref-card-ex">Jane Doe, <em>Court Rules on Climate</em>, N.Y. Times, Mar. 1, 2024, at A1.</div>
+      </div>
+      <div class="ref-card">
+        <div class="ref-card-title">Website — Rule 18</div>
+        <div class="ref-card-fmt">With date: First Last, <em>Title</em>, Site (Date), URL.<br>No date: First Last, <em>Title</em>, Site, URL (last visited Date).</div>
+        <div class="ref-card-ex">David Lat, <em>Movie Night with Justice Breyer</em>, Above the Law (Oct. 27, 2014, 3:31 PM), http://abovethelaw.com/....<br>Yahoo! Home Page, http://www.yahoo.com (last visited May 16, 2014).</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let currentMode = 'url';
+let currentManualType = 'case';
+let convertFromFormat = 'mla';
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+function v(id) { return (document.getElementById(id)?.value || '').trim(); }
+
+function fmt(date) {
+  // Returns "Mon. DD, YYYY" Bluebook style
+  if (!date) return '';
+  const d = new Date(date + 'T12:00:00');
+  const months = ['Jan.','Feb.','Mar.','Apr.','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+  return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
+function todayDate() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function setStatus(id, msg, type) {
+  const el = document.getElementById(id);
+  el.className = `status-msg ${type}`;
+  el.textContent = msg;
+}
+
+function clearStatus(id) {
+  const el = document.getElementById(id);
+  el.className = 'status-msg';
+  el.textContent = '';
+}
+
+function showOutput(prefix, html, note) {
+  document.getElementById(`${prefix}-citation-text`).innerHTML = html;
+  document.getElementById(`${prefix}-output`).classList.add('visible');
+  if (note) document.getElementById(`${prefix}-format-note`).innerHTML = note;
+}
+
+function clearOutput(prefix) {
+  document.getElementById(`${prefix}-output`).classList.remove('visible');
+  document.getElementById(`${prefix}-citation-text`).innerHTML = '';
+}
+
+function copyText(id, btn) {
+  const el = document.getElementById(id);
+  const text = el.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy Citation`;
+    }, 2000);
+  });
+}
+
+function copyPlain(id, btn) {
+  const el = document.getElementById(id);
+  // Strip HTML tags
+  const text = el.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Copy Plain Text`;
+    }, 2000);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  MODE SWITCHING
+// ══════════════════════════════════════════════
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`tab-${mode}`).classList.add('active');
+  document.getElementById(`panel-${mode}`).classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+//  MANUAL TYPE SWITCHING
+// ══════════════════════════════════════════════
+function setManualType(type, btn) {
+  currentManualType = type;
+  document.querySelectorAll('.type-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.manual-form').forEach(f => f.style.display = 'none');
+  document.getElementById(`form-${type}`).style.display = 'block';
+  clearOutput('manual');
+  clearStatus('manual-status');
+}
+
+// Constitution custom toggle
+document.getElementById('con-which').addEventListener('change', function() {
+  document.getElementById('con-custom-wrap').style.display = this.value === 'custom' ? '' : 'none';
+});
+
+// ══════════════════════════════════════════════
+//  CONVERT FROM TOGGLE
+// ══════════════════════════════════════════════
+function setConvertFrom(format, btn) {
+  convertFromFormat = format;
+  document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+//  URL FETCH & CITATION
+// ══════════════════════════════════════════════
+async function fetchUrl() {
+  const url = v('url-input');
+  if (!url) { setStatus('url-status', 'Please enter a URL.', 'error'); return; }
+
+  clearStatus('url-status');
+  const spinner = document.getElementById('url-spinner');
+  spinner.style.display = 'block';
+
+  // Pre-fill URL field
+  document.getElementById('url-final').value = url;
+  // Set visited date to today
+  document.getElementById('url-visited').value = todayDate();
+
+  // Multiple proxies tried in sequence until one works
+  const proxies = [
+    {
+      build: (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+      parse: async (res) => res.text(),
+    },
+    {
+      build: (u) => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+      parse: async (res) => { const d = await res.json(); return d.contents; },
+    },
+    {
+      build: (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+      parse: async (res) => res.text(),
+    },
+    {
+      build: (u) => `https://thingproxy.freeboard.io/fetch/${u}`,
+      parse: async (res) => res.text(),
+    },
+  ];
+
+  let html = null;
+  let lastErr = '';
+
+  for (const proxy of proxies) {
+    try {
+      const res = await fetch(proxy.build(url), { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
+      const text = await proxy.parse(res);
+      if (text && text.length > 100) { html = text; break; }
+    } catch (e) {
+      lastErr = e.message;
+    }
+  }
+
+  try {
+    if (!html) throw new Error(lastErr || 'All proxies failed');
+
+    // Parse meta tags
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+
+    const getMeta = (...names) => {
+      for (const name of names) {
+        const val =
+          doc.querySelector(`meta[property="${name}"]`)?.getAttribute('content') ||
+          doc.querySelector(`meta[name="${name}"]`)?.getAttribute('content') || '';
+        if (val) return val;
+      }
+      return '';
+    };
+
+    const title   = getMeta('og:title', 'twitter:title', 'title') || doc.querySelector('title')?.textContent || '';
+    const author  = getMeta('author', 'article:author', 'og:article:author', 'twitter:creator');
+    const site    = getMeta('og:site_name', 'publisher', 'application-name');
+    const pubdate = getMeta('article:published_time', 'date', 'pubdate', 'og:updated_time', 'last-modified');
+
+    if (!title) throw new Error('Page loaded but no metadata found');
+
+    document.getElementById('url-title').value = title.trim();
+    document.getElementById('url-author').value = author.trim();
+    document.getElementById('url-site').value = site.trim();
+
+    if (pubdate) {
+      const d = new Date(pubdate);
+      if (!isNaN(d)) {
+        document.getElementById('url-pubdate').value = d.toISOString().split('T')[0];
+      }
+    }
+
+    setStatus('url-status', 'Metadata extracted — review and edit fields below, then generate.', 'success');
+  } catch (e) {
+    setStatus('url-status', 'Could not auto-fetch metadata — the site may block external requests. Fill in the fields below manually, then click Generate.', 'error');
+    document.getElementById('url-title').focus();
+  } finally {
+    spinner.style.display = 'none';
+  }
+}
+
+function generateUrlCitation() {
+  const title = v('url-title');
+  const url = v('url-final') || v('url-input');
+  if (!title || !url) { setStatus('url-status', 'Title and URL are required.', 'error'); return; }
+
+  clearStatus('url-status');
+
+  const author = v('url-author');
+  const site = v('url-site');
+  const pubdate = document.getElementById('url-pubdate').value;
+  const visited = document.getElementById('url-visited').value || todayDate();
+
+  // Bluebook Rule 18 (B18.1.1):
+  // WITH date:    Author, *Title*, Site (Date), URL.
+  // WITHOUT date: Author, *Title*, Site, URL (last visited Date).
+  let parts = [];
+  if (author) parts.push(`${escHtml(invertName(author))},`);
+  parts.push(`<em>${escHtml(title)}</em>,`);
+
+  if (pubdate) {
+    const siteStr = site ? `${escHtml(site)} (${fmt(pubdate)})` : `(${fmt(pubdate)})`;
+    parts.push(`${siteStr},`);
+    parts.push(`${escHtml(url)}.`);
+  } else {
+    if (site) parts.push(`${escHtml(site)},`);
+    parts.push(`${escHtml(url)}`);
+    parts.push(`(last visited ${fmt(visited)}).`);
+  }
+
+  const citation = parts.join(' ');
+  const note = `<strong>Bluebook Rule 18 (B18.1.1)</strong> — With a known publication date the format is: Author, <em>Title</em>, Site (Date), URL. Without a date: Author, <em>Title</em>, Site, URL (last visited Date).`;
+
+  showOutput('url', citation, note);
+}
+
+// ══════════════════════════════════════════════
+//  MANUAL CITATION GENERATOR
+// ══════════════════════════════════════════════
+function generateManual() {
+  clearStatus('manual-status');
+  let citation = '';
+  let note = '';
+
+  try {
+    switch (currentManualType) {
+      case 'case':      { const r = genCase();        citation = r.cit; note = r.note; break; }
+      case 'statute':   { const r = genStatute();     citation = r.cit; note = r.note; break; }
+      case 'regulation':{ const r = genRegulation();  citation = r.cit; note = r.note; break; }
+      case 'constitution':{ const r = genConstitution(); citation = r.cit; note = r.note; break; }
+      case 'book':      { const r = genBook();        citation = r.cit; note = r.note; break; }
+      case 'journal':   { const r = genJournal();     citation = r.cit; note = r.note; break; }
+      case 'newspaper': { const r = genNewspaper();   citation = r.cit; note = r.note; break; }
+      case 'website':   { const r = genWebsite();     citation = r.cit; note = r.note; break; }
+    }
+  } catch(e) {
+    setStatus('manual-status', e.message, 'error');
+    return;
+  }
+
+  showOutput('manual', citation, note);
+}
+
+function require(val, label) {
+  if (!val) throw new Error(`"${label}" is required.`);
+  return val;
+}
+
+function genCase() {
+  const name = require(v('case-name'), 'Case Name');
+  const vol = require(v('case-vol'), 'Volume');
+  const rep = require(v('case-reporter'), 'Reporter');
+  const page = require(v('case-page'), 'First Page');
+  const pin = v('case-pin');
+  const court = v('case-court');
+  const year = require(v('case-year'), 'Year');
+
+  const pages = pin ? `${page}, ${pin}` : page;
+  const paren = court ? `(${court} ${year})` : `(${year})`;
+
+  return {
+    cit: `<em>${escHtml(name)}</em>, ${escHtml(vol)} ${escHtml(rep)} ${escHtml(pages)} ${escHtml(paren)}.`,
+    note: `<strong>Bluebook Rule 10</strong> — Court cases. The case name is italicized. Pinpoint citation follows the first page after a comma. Court abbreviation is included in parentheses; omit for U.S. Supreme Court when using the U.S. reporter.`
+  };
+}
+
+function genStatute() {
+  const title = require(v('stat-title'), 'Title / Volume');
+  const code = require(v('stat-code'), 'Code');
+  const sec = require(v('stat-sec'), 'Section');
+  const pub = v('stat-pub');
+  const year = require(v('stat-year'), 'Year');
+
+  const paren = pub ? `(${pub} ${year})` : `(${year})`;
+  return {
+    cit: `${escHtml(title)} ${escHtml(code)} § ${escHtml(sec)} ${escHtml(paren)}.`,
+    note: `<strong>Bluebook Rule 12</strong> — Statutes. Federal code citations omit publisher. State code citations include the publisher (e.g., West, LexisNexis) in parentheses.`
+  };
+}
+
+function genRegulation() {
+  const vol = require(v('reg-vol'), 'Volume');
+  const code = v('reg-code') || 'C.F.R.';
+  const sec = require(v('reg-sec'), 'Section');
+  const year = require(v('reg-year'), 'Year');
+
+  return {
+    cit: `${escHtml(vol)} ${escHtml(code)} § ${escHtml(sec)} (${escHtml(year)}).`,
+    note: `<strong>Bluebook Rule 14</strong> — Code of Federal Regulations. Format: Volume C.F.R. § Part.Section (Year).`
+  };
+}
+
+function genConstitution() {
+  const which = document.getElementById('con-which').value;
+  const conAbbr = which === 'custom' ? v('con-custom') : 'U.S. Const.';
+  if (!conAbbr) throw new Error('"Constitution Abbreviation" is required.');
+
+  const art = v('con-art');
+  const sec = v('con-sec');
+  const cl = v('con-cl');
+
+  let parts = [conAbbr];
+  if (art) parts.push(art);
+  if (sec) parts.push(sec);
+  if (cl) parts.push(cl);
+
+  return {
+    cit: escHtml(parts.join(', ')) + '.',
+    note: `<strong>Bluebook Rule 11</strong> — Constitutional provisions. The U.S. Constitution is never italicized. Use "amend." for amendments, "art." for articles.`
+  };
+}
+
+function genBook() {
+  const author = v('book-author');
+  const editor = v('book-editor');
+  const title = require(v('book-title'), 'Title');
+  const page = v('book-page');
+  const ed = v('book-ed');
+  const year = require(v('book-year'), 'Year');
+  // NOTE: Bluebook does NOT include publisher in book citations (unlike MLA/APA).
+  // Paren format: named editor → "(First Last ed., Year)"; edition → "(Xth ed. Year)"; neither → "(Year)"
+
+  let paren;
+  if (editor) {
+    // Named editor: comma after "ed." — "(Mary Peter Mack ed., 1969)"
+    paren = `${escHtml(invertName(editor))} ed., ${escHtml(year)}`;
+  } else if (ed) {
+    // Edition number: no comma — "(3d ed. 2006)"
+    paren = `${escHtml(ed)} ${escHtml(year)}`;
+  } else {
+    paren = escHtml(year);
+  }
+
+  const pagePart = page ? ` ${escHtml(page)}` : '';
+
+  // If no author but has editor, cite as: Title Page (Editor ed., Year)
+  if (!author && editor) {
+    return {
+      cit: `<em>${escHtml(title)}</em>${pagePart} (${paren}).`,
+      note: `<strong>Bluebook Rule 15</strong> — Books/treatises with editor, no named author. E.g.: <em>A Bentham Reader</em> 101 (Mary Peter Mack ed., 1969). Bluebook does not include publisher names.`
+    };
+  }
+
+  if (!author) throw new Error('"Author" is required (or provide an Editor for edited collections).');
+  const authorStr = escHtml(invertName(author));
+
+  return {
+    cit: `${authorStr}, <em>${escHtml(title)}</em>${pagePart} (${paren}).`,
+    note: `<strong>Bluebook Rule 15</strong> — Books and treatises. Author in First-Middle Last order. Title italicized. No publisher listed (Bluebook omits it). E.g.: Matthew Butterick, <em>Typography for Lawyers</em> 54 (2010).`
+  };
+}
+
+function genJournal() {
+  const author = require(v('jour-author'), 'Author');
+  const title = require(v('jour-title'), 'Article Title');
+  const vol = require(v('jour-vol'), 'Volume');
+  const journal = require(v('jour-journal'), 'Journal Abbreviation');
+  const page = require(v('jour-page'), 'First Page');
+  const pin = v('jour-pin');
+  const year = require(v('jour-year'), 'Year');
+
+  const authorStr = invertName(author);
+  const pages = pin ? `${page}, ${pin}` : page;
+
+  return {
+    cit: `${escHtml(authorStr)}, <em>${escHtml(title)}</em>, ${escHtml(vol)} ${escHtml(journal)} ${escHtml(pages)} (${escHtml(year)}).`,
+    note: `<strong>Bluebook Rule 16</strong> — Law review and journal articles. Article title is italicized. Use official Bluebook journal abbreviations from Table T13.`
+  };
+}
+
+function genNewspaper() {
+  const author = v('news-author');
+  const title = require(v('news-title'), 'Article Title');
+  const paper = require(v('news-paper'), 'Newspaper');
+  const date = require(document.getElementById('news-date').value, 'Date');
+  const page = v('news-page');
+
+  let parts = [];
+  if (author) parts.push(`${escHtml(invertName(author))},`);
+  parts.push(`<em>${escHtml(title)}</em>,`);
+  parts.push(`${escHtml(paper)},`);
+  parts.push(fmt(date) + (page ? `,` : '.'));
+  if (page) parts.push(`at ${escHtml(page)}.`);
+
+  return {
+    cit: parts.join(' '),
+    note: `<strong>Bluebook Rule 16.6</strong> — Newspapers. Date in "Mon. DD, YYYY" format. "at" precedes page numbers. Article title italicized.`
+  };
+}
+
+function genWebsite() {
+  const author = v('web-author');
+  const title = require(v('web-title'), 'Page Title');
+  const site = v('web-site');
+  const pubdate = document.getElementById('web-pubdate').value;
+  const visited = document.getElementById('web-visited').value || todayDate();
+  const url = require(v('web-url'), 'URL');
+
+  // Bluebook Rule 18 (B18.1.1):
+  // WITH date:    Author, *Title*, Site (Date), URL.
+  // WITHOUT date: Author, *Title*, Site, URL (last visited Date).
+  let parts = [];
+  if (author) parts.push(`${escHtml(invertName(author))},`);
+  parts.push(`<em>${escHtml(title)}</em>,`);
+
+  if (pubdate) {
+    // Site and date combine into one parenthetical: Site (Date),
+    const siteStr = site ? `${escHtml(site)} (${fmt(pubdate)})` : `(${fmt(pubdate)})`;
+    parts.push(`${siteStr},`);
+    parts.push(`${escHtml(url)}.`);
+  } else {
+    // No date — site listed plainly, "last visited" goes after URL
+    if (site) parts.push(`${escHtml(site)},`);
+    parts.push(`${escHtml(url)}`);
+    parts.push(`(last visited ${fmt(visited)}).`);
+  }
+
+  return {
+    cit: parts.join(' '),
+    note: `<strong>Bluebook Rule 18 (B18.1.1)</strong> — With a publication date: <em>Title</em>, Site (Date), URL. Without a date: <em>Title</em>, Site, URL (last visited Date).`
+  };
+}
+
+// ══════════════════════════════════════════════
+//  FORMAT CONVERSION
+// ══════════════════════════════════════════════
+function convertCitation() {
+  const input = v('convert-input');
+  if (!input) { setStatus('convert-status', 'Please paste a citation to convert.', 'error'); return; }
+
+  clearStatus('convert-status');
+
+  const type = v('convert-type');
+  let result;
+
+  if (convertFromFormat === 'mla') result = parseMLA(input, type);
+  else if (convertFromFormat === 'apa') result = parseAPA(input, type);
+  else result = parseChicago(input, type);
+
+  if (!result) {
+    setStatus('convert-status', 'Could not parse the citation. Please check the format and try again, or use the Manual Builder.', 'error');
+    return;
+  }
+
+  showOutput('convert', result.cit,
+    `<strong>Converted from ${convertFromFormat.toUpperCase()}</strong> → Bluebook. ${result.note || ''} <br>Please verify the output against official Bluebook rules — automated conversion may need minor adjustments.`);
+}
+
+function parseMLA(text, hint) {
+  // Detect type
+  const isArticle = /[""]/.test(text) || hint === 'journal';
+  const isWebsite = /https?:\/\//.test(text) || hint === 'website';
+  const isBook = !isArticle && !isWebsite || hint === 'book';
+
+  if (isWebsite) return convertWebMLA(text);
+  if (isArticle) return convertArticleMLA(text);
+  return convertBookMLA(text);
+}
+
+function convertBookMLA(text) {
+  // MLA pattern: Last, First. Title. Publisher, Year.
+  // OR: Last, First. Title. Xth ed., Publisher, Year.
+  // Bluebook does NOT include publisher — only (Xth ed. Year) or (Year)
+  const m = text.match(/^([^.]+)\.\s+([^.]+)\.\s+(?:(\d+(?:st|nd|rd|th))\s+ed\.,?\s+)?(.+?),\s+(\d{4})\.?/i);
+  if (!m) return convertBookGeneric(text);
+  const [, nameRaw, title, ed, , year] = m;
+  const name = invertNameFromLast(nameRaw.trim());
+  // Publisher (captured as 4th group) is intentionally dropped — not used in Bluebook
+  const paren = ed ? `${ed} ed. ${year}` : year;
+  return {
+    cit: `${escHtml(name)}, <em>${escHtml(title.trim())}</em> (${escHtml(paren)}).`,
+    note: 'Book/Treatise — Bluebook Rule 15.'
+  };
+}
+
+function convertBookGeneric(text) {
+  // Fallback: strip obvious MLA bits
+  const cleaned = text.replace(/\.$/, '').trim();
+  return {
+    cit: `<em>${escHtml(cleaned)}</em>.`,
+    note: 'Could not fully parse. Manual review recommended.'
+  };
+}
+
+function convertArticleMLA(text) {
+  // Pattern: Last, First. "Title." Journal, vol. V, no. N, Year, pp. P–P.
+  const m = text.match(/^([^.]+)\.\s+"([^"]+)"\s+([^,]+),\s+vol\.\s+(\d+).*?(\d{4}),\s+pp\.\s+([\d–\-]+)/i);
+  if (!m) {
+    // Try simpler: Last, First. "Title." Journal Vol, Year, pp. P-P.
+    const m2 = text.match(/^([^.]+)\.\s+[""]([^"""]+)[""][,.]?\s+([^,]+)\s+(\d+),\s+(\d{4}),\s+pp\.\s*([\d–\-]+)/i);
+    if (!m2) return convertBookGeneric(text);
+    const [, nameRaw, title, journal, vol, year, pages] = m2;
+    const name = invertNameFromLast(nameRaw.trim());
+    const firstPage = pages.split(/[–\-]/)[0];
+    return {
+      cit: `${escHtml(name)}, <em>${escHtml(title.trim())}</em>, ${escHtml(vol)} ${escHtml(journal.trim())} ${escHtml(firstPage)} (${escHtml(year)}).`,
+      note: 'Journal Article — Bluebook Rule 16.'
+    };
+  }
+  const [, nameRaw, title, journal, vol, year, pages] = m;
+  const name = invertNameFromLast(nameRaw.trim());
+  const firstPage = pages.split(/[–\-]/)[0];
+  return {
+    cit: `${escHtml(name)}, <em>${escHtml(title.trim())}</em>, ${escHtml(vol)} ${escHtml(journal.trim())} ${escHtml(firstPage)} (${escHtml(year)}).`,
+    note: 'Journal Article — Bluebook Rule 16.'
+  };
+}
+
+function convertWebMLA(text) {
+  // Last, First. "Title." Site, Day Mon. Year, URL. Accessed DD Mon. YYYY.
+  const m = text.match(/^([^.]*)\.\s+[""]([^"""]+)[""][,.]?\s+([^,]+),\s+([^,]+),\s+(https?:\/\/\S+)/i);
+  if (m) {
+    const [, nameRaw, title, site, dateRaw, url] = m;
+    const name = invertNameFromLast(nameRaw.trim());
+    return {
+      cit: `${name ? escHtml(name) + ', ' : ''}<em>${escHtml(title.trim())}</em>, ${escHtml(site.trim())} (${dateRaw.trim()}), ${escHtml(url.replace(/[,.]$/, ''))}.`,
+      note: 'Website — Bluebook Rule 18.'
+    };
+  }
+  return convertBookGeneric(text);
+}
+
+function parseAPA(text, hint) {
+  const isArticle = /\(\d{4}\).*Vol|[,\s]\d+\(\d+\)/.test(text) || hint === 'journal';
+  const isWebsite = /https?:\/\//.test(text) || hint === 'website';
+
+  if (isWebsite) return convertWebAPA(text);
+  if (isArticle) return convertArticleAPA(text);
+  return convertBookAPA(text);
+}
+
+function convertBookAPA(text) {
+  // APA pattern: Last, F. (Year). Title. Publisher.
+  // Bluebook does NOT include publisher — only (Year)
+  const m = text.match(/^([^(]+)\((\d{4})\)\.\s+([^.]+)\.\s+(.+?)\.?$/);
+  if (!m) return convertBookGeneric(text);
+  const [, nameRaw, year, title] = m;
+  // Publisher (4th capture group) intentionally dropped — not used in Bluebook
+  const name = expandInitial(nameRaw.trim());
+  return {
+    cit: `${escHtml(name)}, <em>${escHtml(title.trim())}</em> (${escHtml(year)}).`,
+    note: 'Book — Bluebook Rule 15. Publisher omitted (not used in Bluebook book citations).'
+  };
+}
+
+function convertArticleAPA(text) {
+  // Last, F. (Year). Title. Journal, Vol(Issue), Pages.
+  const m = text.match(/^([^(]+)\((\d{4})\)\.\s+([^.]+)\.\s+([^,]+),\s+(\d+)(?:\([\d\-]+\))?,\s+([\d–\-]+)/i);
+  if (!m) return convertBookGeneric(text);
+  const [, nameRaw, year, artTitle, journal, vol, pages] = m;
+  const name = expandInitial(nameRaw.trim());
+  const firstPage = pages.split(/[–\-]/)[0];
+  return {
+    cit: `${escHtml(name)}, <em>${escHtml(artTitle.trim())}</em>, ${escHtml(vol)} ${escHtml(journal.trim())} ${escHtml(firstPage)} (${escHtml(year)}).`,
+    note: 'Journal Article — Bluebook Rule 16.'
+  };
+}
+
+function convertWebAPA(text) {
+  // Last, F. (Year, Mon Day). Title. Site. URL
+  const m = text.match(/^([^(]+)\(([^)]+)\)\.\s+([^.]+)\.\s+([^.]+)\.\s+(https?:\/\/\S+)/i);
+  if (!m) return convertBookGeneric(text);
+  const [, nameRaw, datePart, title, site, url] = m;
+  const name = expandInitial(nameRaw.trim());
+  return {
+    cit: `${name ? escHtml(name) + ', ' : ''}<em>${escHtml(title.trim())}</em>, ${escHtml(site.trim())} (${datePart.trim()}), ${escHtml(url)}.`,
+    note: 'Website — Bluebook Rule 18.'
+  };
+}
+
+function parseChicago(text, hint) {
+  const isArticle = /[""]/.test(text) || hint === 'journal';
+  const isWebsite = /https?:\/\//.test(text) || hint === 'website';
+
+  if (isWebsite) return convertWebMLA(text); // Similar format
+  if (isArticle) return convertArticleChicago(text);
+  return convertBookMLA(text); // Similar to MLA
+}
+
+function convertArticleChicago(text) {
+  // Last, First. "Title." Journal Vol, no. N (Year): Pages.
+  const m = text.match(/^([^.]+)\.\s+"([^"]+)"\s+([^,\d]+)\s+(\d+).*?\((\d{4})\):\s*([\d–\-]+)/i);
+  if (!m) return convertArticleMLA(text);
+  const [, nameRaw, title, journal, vol, year, pages] = m;
+  const name = invertNameFromLast(nameRaw.trim());
+  const firstPage = pages.split(/[–\-]/)[0];
+  return {
+    cit: `${escHtml(name)}, <em>${escHtml(title.trim())}</em>, ${escHtml(vol)} ${escHtml(journal.trim())} ${escHtml(firstPage)} (${escHtml(year)}).`,
+    note: 'Journal Article — Bluebook Rule 16.'
+  };
+}
+
+// ══════════════════════════════════════════════
+//  NAME UTILITIES
+// ══════════════════════════════════════════════
+function invertName(name) {
+  // "Last, First" → "First Last"
+  if (!name) return '';
+  if (name.includes(',')) {
+    const [last, ...first] = name.split(',');
+    return `${first.join(',').trim()} ${last.trim()}`;
+  }
+  return name;
+}
+
+function invertNameFromLast(name) {
+  // "Last, First M." → "First M. Last"
+  if (!name) return '';
+  if (name.includes(',')) {
+    const commaIdx = name.indexOf(',');
+    const last = name.slice(0, commaIdx).trim();
+    const first = name.slice(commaIdx + 1).trim();
+    return `${first} ${last}`;
+  }
+  return name;
+}
+
+function expandInitial(name) {
+  // "Smith, J. C." → "J. C. Smith" (best we can do without full name)
+  return invertNameFromLast(name);
+}
+
+function escHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+document.getElementById('url-visited').value = todayDate();
+</script>
+</body>
+</html>
